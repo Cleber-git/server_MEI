@@ -44,13 +44,13 @@
           <article><span class="metric-icon expense"><i data-lucide="trending-down"></i></span><div><small>DESPESAS PAGAS</small><b id="expense">R$ 0,00</b></div></article>
           <article><span class="metric-icon pending"><i data-lucide="clock-3"></i></span><div><small>A PAGAR</small><b id="pending">R$ 0,00</b></div></article>
           <article><span class="metric-icon fixed"><i data-lucide="repeat-2"></i></span><div><small>GASTOS FIXOS</small><b id="fixed">R$ 0,00</b></div></article>
-          <article><span class="metric-icon fixed"><i data-lucide="wallet"></i></span><div><small>EM RESERVAS</small><b id="reserved">R$ 0,00</b></div></article>
+          <article><span class="metric-icon fixed"><i data-lucide="wallet"></i></span><div><small>APORTES NO MÊS</small><b id="reserved">R$ 0,00</b></div></article>
         </div>
         <div class="dashboard-grid">
-          <article class="panel chart-panel"><div class="panel-head"><div><small>FLUXO FINANCEIRO</small><h3>Receitas x despesas</h3></div><span>Últimos 6 meses</span></div><div id="flowChart" class="flow-chart"></div><div class="legend"><span><i class="dot green"></i>Receitas</span><span><i class="dot coral"></i>Despesas</span></div></article>
+          <article class="panel chart-panel"><div class="panel-head"><div><small>FLUXO FINANCEIRO</small><h3>Receitas x despesas</h3></div><span>Mês atual</span></div><div id="flowChart" class="flow-chart"></div><div class="legend"><span><i class="dot green"></i>Receitas</span><span><i class="dot coral"></i>Despesas</span></div></article>
           <article class="panel"><div class="panel-head"><div><small>POR CATEGORIA</small><h3>Para onde vai seu dinheiro</h3></div></div><div id="categoryList" class="category-list empty">Nenhum gasto cadastrado</div></article>
         </div>
-        <article class="panel recent"><div class="panel-head"><div><small>MOVIMENTAÇÕES</small><h3>Últimos lançamentos</h3></div><button class="text-btn" data-go="lancamentos">Ver todos <i data-lucide="arrow-right"></i></button></div><div id="recentList"></div></article>
+        <article class="panel recent"><div class="panel-head"><div><small>MOVIMENTAÇÕES DO MÊS</small><h3>Lançamentos deste mês</h3></div><button class="text-btn" data-go="lancamentos">Ver todos <i data-lucide="arrow-right"></i></button></div><div id="recentList"></div></article>
       </section>
 
       <section id="lancamentos" class="view"><div class="section-tools"><div class="segmented"><button class="active" data-filter="todos">Todos</button><button data-filter="despesa">Despesas</button><button data-filter="receita">Receitas</button><button data-filter="pendente">Pendentes</button></div><button id="clearTransactions" class="danger-button" type="button"><i data-lucide="trash-2"></i>Limpar todos</button></div><article class="panel"><div id="transactionList" class="table-list"></div></article></section>

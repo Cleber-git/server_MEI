@@ -2416,6 +2416,9 @@ def finance_dashboard(user_id: int = Depends(get_finance_user)):
     try:
         cur = conn.cursor()
         _ensure_monthly_fixed_launches(cur, user_id)
+        cur.execute("SELECT date_trunc('month', CURRENT_DATE)::date")
+        month_start = cur.fetchone()[0]
+        next_month = (month_start.replace(day=28) + timedelta(days=4)).replace(day=1)
         cur.execute("""
             SELECT
               COALESCE(SUM(valor) FILTER (WHERE natureza='receita' AND status='pago'),0),
@@ -2423,15 +2426,17 @@ def finance_dashboard(user_id: int = Depends(get_finance_user)):
               COALESCE(SUM(valor) FILTER (WHERE natureza='despesa' AND status='pendente'),0),
               COALESCE(SUM(valor) FILTER (WHERE natureza='despesa' AND modalidade='fixo'),0)
             FROM financeiro_lancamento l WHERE usuario_id=%s
+              AND data_vencimento >= %s AND data_vencimento < %s
               AND NOT EXISTS (SELECT 1 FROM financeiro_reserva_aporte a WHERE a.lancamento_id=l.id)
-        """, (user_id,))
+        """, (user_id, month_start, next_month))
         totals = cur.fetchone()
         cur.execute("""
             SELECT categoria, COALESCE(SUM(valor),0) FROM financeiro_lancamento l
             WHERE usuario_id=%s AND natureza='despesa'
+              AND data_vencimento >= %s AND data_vencimento < %s
               AND NOT EXISTS (SELECT 1 FROM financeiro_reserva_aporte a WHERE a.lancamento_id=l.id)
             GROUP BY categoria ORDER BY SUM(valor) DESC LIMIT 6
-        """, (user_id,))
+        """, (user_id, month_start, next_month))
         categories = [{"categoria": r[0], "valor": float(r[1])} for r in cur.fetchall()]
         cur.execute("""
             SELECT to_char(date_trunc('month', data_vencimento), 'YYYY-MM'),
@@ -2439,25 +2444,38 @@ def finance_dashboard(user_id: int = Depends(get_finance_user)):
               COALESCE(SUM(valor) FILTER (WHERE natureza='despesa'),0)
             FROM financeiro_lancamento l WHERE usuario_id=%s
               AND NOT EXISTS (SELECT 1 FROM financeiro_reserva_aporte a WHERE a.lancamento_id=l.id)
-              AND data_vencimento >= CURRENT_DATE - INTERVAL '5 months'
+              AND data_vencimento >= %s AND data_vencimento < %s
             GROUP BY 1 ORDER BY 1
-        """, (user_id,))
+        """, (user_id, month_start, next_month))
         monthly = [{"mes": r[0], "receitas": float(r[1]), "despesas": float(r[2])} for r in cur.fetchall()]
         cur.execute("""
             SELECT l.id,l.descricao,l.valor,l.natureza,l.modalidade,l.categoria,l.data_vencimento,l.status,l.recorrente,(l.despesa_fixa_id IS NOT NULL)
             FROM financeiro_lancamento l WHERE usuario_id=%s
+              AND data_vencimento >= %s AND data_vencimento < %s
               AND NOT EXISTS (SELECT 1 FROM financeiro_reserva_aporte a WHERE a.lancamento_id=l.id)
             ORDER BY data_vencimento DESC, id DESC LIMIT 8
-        """, (user_id,))
+        """, (user_id, month_start, next_month))
         recent = [_finance_row(r) for r in cur.fetchall()]
-        cur.execute("SELECT COALESCE(SUM(a.valor),0) FROM financeiro_reserva_aporte a JOIN financeiro_reserva r ON r.id=a.reserva_id WHERE r.usuario_id=%s", (user_id,))
-        reserved = float(cur.fetchone()[0])
+        cur.execute("""
+            SELECT COALESCE(SUM(valor) FILTER (WHERE natureza='receita' AND status='pago'),0)
+                 - COALESCE(SUM(valor) FILTER (WHERE natureza='despesa' AND status='pago'),0)
+            FROM financeiro_lancamento l
+            WHERE usuario_id=%s AND data_vencimento < %s
+              AND NOT EXISTS (SELECT 1 FROM financeiro_reserva_aporte a WHERE a.lancamento_id=l.id)
+        """, (user_id, month_start))
+        previous_balance = float(cur.fetchone()[0])
+        cur.execute("SELECT COALESCE(SUM(valor),0) FROM financeiro_reserva_aporte WHERE reserva_id IN (SELECT id FROM financeiro_reserva WHERE usuario_id=%s) AND data < %s", (user_id, month_start))
+        previous_balance -= float(cur.fetchone()[0])
+        opening_balance = max(0.0, previous_balance)
+        cur.execute("SELECT COALESCE(SUM(valor),0) FROM financeiro_reserva_aporte WHERE reserva_id IN (SELECT id FROM financeiro_reserva WHERE usuario_id=%s) AND data >= %s AND data < %s", (user_id, month_start, next_month))
+        current_month_reserves = float(cur.fetchone()[0])
+        reserved = current_month_reserves
         conn.commit()
         receitas = float(totals[0])
         despesas = float(totals[1])
         return {"receitas": receitas, "despesas": despesas, "pendente": float(totals[2]),
                 "fixos": float(totals[3]), "reservado": reserved,
-                "saldo": receitas - despesas - reserved, "categorias": categories,
+                "saldo": opening_balance + receitas - despesas - current_month_reserves, "categorias": categories,
                 "mensal": monthly, "recentes": recent}
     finally:
         put_conn(conn)
