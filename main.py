@@ -2453,9 +2453,11 @@ def finance_dashboard(user_id: int = Depends(get_finance_user)):
         cur.execute("SELECT COALESCE(SUM(a.valor),0) FROM financeiro_reserva_aporte a JOIN financeiro_reserva r ON r.id=a.reserva_id WHERE r.usuario_id=%s", (user_id,))
         reserved = float(cur.fetchone()[0])
         conn.commit()
-        return {"receitas": float(totals[0]), "despesas": float(totals[1]), "pendente": float(totals[2]),
+        receitas = float(totals[0])
+        despesas = float(totals[1])
+        return {"receitas": receitas, "despesas": despesas, "pendente": float(totals[2]),
                 "fixos": float(totals[3]), "reservado": reserved,
-                "saldo": float(totals[0]-totals[1]-reserved), "categorias": categories,
+                "saldo": receitas - despesas - reserved, "categorias": categories,
                 "mensal": monthly, "recentes": recent}
     finally:
         put_conn(conn)
